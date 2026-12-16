@@ -1,20 +1,18 @@
-interface ToDoItem {
-  id: string;
-  title: string;
-  description?: string;
-  completed: boolean;
-  createdAt: Date;
-  updatedAt: Date; // iso timestamp
-  dueDate?: Date; // iso timestamp
-}
+import { z } from 'zod';
 
-enum OverallHealth {
-  THRIVING = 'thriving',
-  HEALTHY = 'healthy',
-  NEEDS_ATTENTION = 'needs-attention',
-  STRUGLING = 'struggling',
-  CRITICAL = 'critical',
-}
+const ToDoItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
+  completed: z.boolean(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(), // accepts iso timestamp, parses to Date
+  dueDate: z.coerce.date().optional(), // accepts iso timestamp, parses to Date
+});
+
+type ToDoItem = z.infer<typeof ToDoItemSchema>;
+
+
 
 interface ToDoList {
     title: string;
