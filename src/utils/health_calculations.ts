@@ -26,8 +26,6 @@ export const calculateWorkload = (items: ToDoItem[]): number => {
 const URGENCY_CAP = 40;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-// Each entry: `daysUntilDue` >= `minDays` -> `deduction`.
-// Negative days mean overdue. Checked in order, first match wins.
 const urgencyMatrix = [
   { minDays: 8, deduction: 0 },          // more than 7 days away
   { minDays: 4, deduction: 1 },          // 4–7 days away
@@ -39,10 +37,10 @@ const urgencyMatrix = [
   { minDays: -Infinity, deduction: 16 }, // 8+ days overdue
 ] as const;
 
-// Whole calendar days from `now` to `due` (local time). 0 = today, -1 = yesterday.
 const calendarDaysBetween = (now: Date, due: Date): number => {
   const startOfNow = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfDue = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+
   // Math.round absorbs the ±1h shift on daylight-saving days
   return Math.round((startOfDue.getTime() - startOfNow.getTime()) / MS_PER_DAY);
 };
@@ -62,8 +60,6 @@ export const calculateUrgency = (items: ToDoItem[], now: Date = new Date()): num
 
 // ---------- Neglect ----------
 
-// Each entry: up to `maxDays` since last meaningful activity -> `deduction`.
-// Checked in order, first match wins.
 const neglectMatrix = [
   { maxDays: 2, deduction: 0 },          // 0–2 days
   { maxDays: 5, deduction: 2 },          // 3–5 days
