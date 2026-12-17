@@ -1,5 +1,8 @@
 import type { ToDoItem } from '@/types/to-do-list.types';
 
+// Archived tasks don't count towards any health score.
+const isActive = (item: ToDoItem): boolean => !item.archived;
+
 // ---------- Workload ----------
 
 const workloadMatrix = [
@@ -11,7 +14,7 @@ const workloadMatrix = [
 ] as const;
 
 export const calculateWorkload = (items: ToDoItem[]): number => {
-  const incompleteTasks = items.filter(item => !item.completed).length;
+  const incompleteTasks = items.filter(item => isActive(item) && !item.completed).length;
 
   // Match the count to the first band it fits in
   const band = workloadMatrix.find(({ maxTasks }) => incompleteTasks <= maxTasks);
@@ -46,8 +49,8 @@ const calendarDaysBetween = (now: Date, due: Date): number => {
 
 export const calculateUrgency = (items: ToDoItem[], now: Date = new Date()): number => {
   const total = items.reduce((sum, item) => {
-    // Completed tasks and tasks without a due date get no penalty
-    if (item.completed || !item.dueDate) return sum;
+    // Archived tasks, completed tasks and tasks without a due date get no penalty
+    if (!isActive(item) || item.completed || !item.dueDate) return sum;
 
     const daysUntilDue = calendarDaysBetween(now, item.dueDate);
     const band = urgencyMatrix.find(({ minDays }) => daysUntilDue >= minDays);
@@ -55,4 +58,34 @@ export const calculateUrgency = (items: ToDoItem[], now: Date = new Date()): num
   }, 0);
 
   return Math.min(total, URGENCY_CAP);
+};
+
+// ---------- Neglect ----------
+
+// Each entry: up to `maxDays` since last meaningful activity -> `deduction`.
+// Checked in order, first match wins.
+const neglectMatrix = [
+  { maxDays: 2, deduction: 0 },          // 0–2 days
+  { maxDays: 5, deduction: 2 },          // 3–5 days
+  { maxDays: 10, deduction: 5 },         // 6–10 days
+  { maxDays: 14, deduction: 10 },        // 11–14 days
+  { maxDays: 21, deduction: 15 },        // 15–21 days
+  { maxDays: Infinity, deduction: 20 },  // 22+ days
+] as const;
+
+// Relies on `updatedAt` being bumped ONLY by meaningful activity
+// (completing, adding, editing details/notes, changing the due date) — never by viewing.
+export const calculateNeglect = (items: ToDoItem[], now: Date = new Date()): number => {
+  const activeItems = items.filter(isActive);
+
+  // Empty buckets don't accumulate neglect
+  if (activeItems.length === 0) return 0;
+
+  const lastActivity = Math.max(
+    ...activeItems.map(item => Math.max(item.createdAt.getTime(), item.updatedAt.getTime())),
+  );
+  const daysSinceActivity = calendarDaysBetween(new Date(lastActivity), now);
+
+  const band = neglectMatrix.find(({ maxDays }) => daysSinceActivity <= maxDays);
+  return band ? band.deduction : 20;
 };

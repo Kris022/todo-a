@@ -8,6 +8,7 @@ const ToDoItemSchema = z.object({
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(), // accepts iso timestamp, parses to Date
   dueDate: z.coerce.date().optional(), // accepts iso timestamp, parses to Date
+  archived: z.boolean().default(false), // archived tasks are ignored by health calculations
 });
 
 export type ToDoItem = z.infer<typeof ToDoItemSchema>;
