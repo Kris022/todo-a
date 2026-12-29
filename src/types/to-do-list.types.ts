@@ -5,6 +5,7 @@ const ToDoItemSchema = z.object({
   title: z.string(),
   description: z.string().optional(),
   completed: z.boolean(),
+  completedAt: z.coerce.date().optional(), // set when completed, cleared if un-completed; used by progress
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(), // accepts iso timestamp, parses to Date
   dueDate: z.coerce.date().optional(), // accepts iso timestamp, parses to Date
@@ -23,6 +24,7 @@ enum OverallHealth {
 
 interface ToDoList {
     title: string;
+    createdAt: Date; // used by progress: no penalty until the bucket is 7 days old
     overallHealth: OverallHealth;
     items: ToDoItem[];
     workload: number; // 0-25
